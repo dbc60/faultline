@@ -10,6 +10,7 @@
 
 #include "faultline_cli.h" // FLCliSession, faultline_cli_root, faultline_cli_run_once
 #include <faultline/flp_fault_memory_context.h> // FLFaultMemoryContext, flp_init_fault_memory_context
+#include <faultline/flp_memory_context.h> // FLMemoryContext, flp_init_memory_context
 
 #include <faultline/arena.h>             // Arena, new_arena
 #include <faultline/fl_context.h>        // FLContext, faultline_initialize
@@ -18,7 +19,7 @@
 #include <faultline/fl_try.h>            // FL_TRY / FL_CATCH / FL_REASON / FL_DETAILS
 #include <faultline/fl_memory_service.h> // FLA_SET_MEMORY_SERVICE_FN
 #include <flp_log_service.h>    // flp_log_init_custom/set_level/set_output_path/cleanup
-#include <flp_memory_service.h> // flp_init_fault_memory_service
+#include <flp_memory_service.h> // flp_init_memory_service, flp_init_fault_memory_service
 
 #include <stdio.h> // stdout, stderr, fprintf
 
@@ -41,10 +42,11 @@ static void flp_configure_log(FLLogLevel level, char const *path) {
 }
 
 int main(int argc, char **argv) {
-    Arena               *arena   = new_arena(0, 0);
-    FLContext            fctx    = {0};
-    FLFaultMemoryContext mem_ctx = {0};
-    int volatile exit_code       = 0;
+    Arena               *arena     = new_arena(0, 0);
+    FLContext            fctx      = {0};
+    FLFaultMemoryContext mem_ctx   = {0};
+    FLMemoryContext      plain_ctx = {0};
+    int volatile exit_code         = 0;
 
     // static: it is changed inside FL_TRY and read after FL_END_TRY, and a non-volatile
     // automatic object changed between setjmp and longjmp is indeterminate afterwards
@@ -57,6 +59,12 @@ int main(int argc, char **argv) {
     fctx.injector = fault_injector_create(arena);
     flp_init_fault_memory_context(&mem_ctx, arena, fctx.injector);
     flp_init_fault_memory_service(noop_fla_set_memory_service, &mem_ctx);
+
+    // Plain memory for the driver's own platform code, outside fault injection. A suite
+    // that opens a path longer than MAX_PATH through the injected file service makes the
+    // driver's flp_file_open allocate through flp_malloc, which reads this context.
+    flp_init_memory_context(&plain_ctx, arena);
+    flp_init_memory_service(noop_fla_set_memory_service, &plain_ctx);
 
     FL_TRY {
         faultline_initialize(&fctx, NULL, arena);
