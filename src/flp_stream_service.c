@@ -36,6 +36,14 @@
 // case, matching flp_file_open: an unconditional per-open allocation would break
 // the platform host's bootstrap order, where the log service opens its default
 // output file before the memory service exists.
+// The sharing every append open asks for. FILE_SHARE_WRITE lets another handle, in
+// this process or another, append to the same file while this one is open, as two
+// processes logging to one file do. Without it the second open fails with a sharing
+// violation. Appends cannot overwrite each other: a handle opened with
+// FILE_APPEND_DATA and no FILE_WRITE_DATA writes only at the end of the file as it
+// stands at each WriteFile.
+#define FLP_STREAM_SHARE (FILE_SHARE_READ | FILE_SHARE_WRITE)
+
 typedef struct FlpConsoleHandle {
     HANDLE handle;
 } FlpConsoleHandle;
@@ -86,7 +94,7 @@ static HANDLE stream_open_long_path(char const *path, int wlen) {
 
     if (wcsncmp(wpath, L"\\\\?\\", 4) == 0) {
         // Already extended-length: the caller has taken responsibility for the form.
-        handle = CreateFileW(wpath, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS,
+        handle = CreateFileW(wpath, FILE_APPEND_DATA, FLP_STREAM_SHARE, NULL, OPEN_ALWAYS,
                              FILE_ATTRIBUTE_NORMAL, NULL);
         goto cleanup;
     }
@@ -117,7 +125,7 @@ static HANDLE stream_open_long_path(char const *path, int wlen) {
         memcpy(ext, prefix, prefix_len * sizeof(WCHAR));
         memcpy(ext + prefix_len, body, (body_len + 1) * sizeof(WCHAR));
 
-        handle = CreateFileW(ext, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS,
+        handle = CreateFileW(ext, FILE_APPEND_DATA, FLP_STREAM_SHARE, NULL, OPEN_ALWAYS,
                              FILE_ATTRIBUTE_NORMAL, NULL);
     }
 
@@ -149,7 +157,7 @@ FL_STREAM_OPEN_FN(flp_stream_open) {
     if (wlen <= (int)FL_ARRAY_COUNT(stackbuf)) {
         MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, stackbuf, wlen);
         // FILE_APPEND_DATA makes every WriteFile append atomically at end of file.
-        handle = CreateFileW(stackbuf, FILE_APPEND_DATA, FILE_SHARE_READ, NULL,
+        handle = CreateFileW(stackbuf, FILE_APPEND_DATA, FLP_STREAM_SHARE, NULL,
                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     } else {
         handle = stream_open_long_path(path, wlen);

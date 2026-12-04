@@ -24,7 +24,7 @@
 
 #include "fl_exception.c"       // exception reasons, push/pop/throw
 #include "fla_memory_service.c" // g_fla_memory_service (FL_MALLOC backing)
-#include "flp_file_service.c"   // read-back verification (no read in the stream contract)
+#include "flp_file_service.c" // read-back verification (no read in the stream contract)
 #include "flp_stream_service.c" // code under test (platform stream service)
 #include "fla_stream_service.c" // consumer accessor + default stubs
 #include "fla_timer_service.c"  // g_fla_timer_service, fla_set_timer_service
