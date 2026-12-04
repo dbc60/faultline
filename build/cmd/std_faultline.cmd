@@ -143,8 +143,17 @@ if %test% EQU 1 (
     )
     pushd %DIR_OUT_BIN%
     .\std_faultline.exe run std_faultline_tests.dll
+    REM Captured before the listing, which sets errorlevel too. Compared with
+    REM "0" rather than by IF ERRORLEVEL 1, which misses a crash's negative code.
+    set "_run_rc=!errorlevel!"
     .\std_faultline.exe result list --limit 1
     popd
+    if not "!_run_rc!"=="0" (
+        ECHO STD_FAULTLINE.CMD ERROR: test driver exited with !_run_rc! -- a case failed, 1>&2
+        ECHO a suite did not run, the command line was malformed, or the driver 1>&2
+        ECHO stopped early. 1>&2
+        GOTO :ERROR
+    )
 )
 GOTO :SUCCESS
 

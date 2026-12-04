@@ -161,12 +161,21 @@ if %test% EQU 1 (
     )
     pushd %DIR_OUT_BIN%
     "%FL_TEST_DRIVER%" run %_BTDLL_DLL%.dll
+    REM Captured before the listing, which sets errorlevel too. Compared with
+    REM "0" rather than by IF ERRORLEVEL 1, which misses a crash's negative code.
+    set "_run_rc=!errorlevel!"
     "%FL_TEST_DRIVER%" result list --limit 1
     "%FL_TEST_DRIVER%" failure list
     popd
     if %asan% EQU 1 (
         CALL %_BTDLL_DIR%\asan_reports.cmd check "%DIR_OUT_BIN%"
         if errorlevel 1 GOTO :_btdll_error
+    )
+    if not "!_run_rc!"=="0" (
+        ECHO BUILD_TEST_DLL.CMD ERROR: test driver exited with !_run_rc! -- a case failed, 1>&2
+        ECHO a suite did not run, the command line was malformed, or the driver 1>&2
+        ECHO stopped early. 1>&2
+        GOTO :_btdll_error
     )
 )
 GOTO :_btdll_success

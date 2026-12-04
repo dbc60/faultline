@@ -59,8 +59,17 @@ if %test% EQU 1 (
     )
     pushd %DIR_OUT_BIN%
     faultline.exe run wb_cli_tests.dll
+    REM Captured before the listing, which sets errorlevel too. Compared with
+    REM "0" rather than by IF ERRORLEVEL 1, which misses a crash's negative code.
+    set "_run_rc=!errorlevel!"
     faultline.exe result list --limit 1
     popd
+    if not "!_run_rc!"=="0" (
+        ECHO WB_CLI_TESTS.CMD ERROR: test driver exited with !_run_rc! -- a case failed, 1>&2
+        ECHO a suite did not run, the command line was malformed, or the driver 1>&2
+        ECHO stopped early. 1>&2
+        GOTO :ERROR
+    )
 )
 GOTO :SUCCESS
 

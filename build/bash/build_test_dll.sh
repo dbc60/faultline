@@ -156,8 +156,17 @@ if [[ $test -eq 1 ]]; then
     fi
     [[ $verbose -eq 1 ]] && echo "Run ${_project_name} unit tests"
     pushd "$DIR_OUT_BIN" > /dev/null
-    "$FL_TEST_DRIVER" run "${_dll_name}.dll"
+    # `|| _run_rc=$?` rather than a following `_run_rc=$?`: under `set -e` a bare
+    # non-zero command ends the script before the listing below.
+    _run_rc=0
+    "$FL_TEST_DRIVER" run "${_dll_name}.dll" || _run_rc=$?
     "$FL_TEST_DRIVER" result list --limit 1
     "$FL_TEST_DRIVER" failure list
     popd > /dev/null
+    if [[ $_run_rc -ne 0 ]]; then
+        echo "build_test_dll.sh: ERROR: the test driver exited with $_run_rc --" \
+             "a case failed, a suite did not run, the command line was malformed," \
+             "or the driver stopped early" >&2
+        exit 1
+    fi
 fi

@@ -93,9 +93,18 @@ fi
 if [[ $test -eq 1 ]]; then
     [[ $verbose -eq 1 ]] && echo "Run $PROJECT_NAME unit tests"
     pushd "$DIR_OUT_BIN" > /dev/null
-    ./win32_faultline.exe run faultline_tests.dll
+    # `|| _run_rc=$?` rather than a following `_run_rc=$?`: under `set -e` a bare
+    # non-zero command ends the script before the listing below.
+    _run_rc=0
+    ./win32_faultline.exe run faultline_tests.dll || _run_rc=$?
     ./win32_faultline.exe result list --limit 1
     popd > /dev/null
+    if [[ $_run_rc -ne 0 ]]; then
+        echo "faultline_split.sh: ERROR: the test driver exited with $_run_rc --" \
+             "a case failed, a suite did not run, the command line was malformed," \
+             "or the driver stopped early" >&2
+        exit 1
+    fi
 fi
 
 unset _forward_args
