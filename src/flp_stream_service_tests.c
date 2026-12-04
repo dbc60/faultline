@@ -24,7 +24,7 @@
 
 #include "fl_exception.c"       // exception reasons, push/pop/throw
 #include "fla_memory_service.c" // g_fla_memory_service (FL_MALLOC backing)
-#include "flp_file_service.c" // read-back verification (no read in the stream contract)
+#include "flp_file_service.c"   // read-back verification (no read in the stream contract)
 #include "flp_stream_service.c" // code under test (platform stream service)
 #include "fla_stream_service.c" // consumer accessor + default stubs
 #include "fla_timer_service.c"  // g_fla_timer_service, fla_set_timer_service
@@ -162,6 +162,37 @@ FL_TEST("Reopen Appends To Existing", reopen_appends_to_existing) {
     delete_path(path);
 }
 
+// Two handles open on one path at once, as two processes logging to one file have:
+// the second open succeeds, and each write lands at the end of the file as it stands
+// then, so the writes through both handles interleave whole.
+FL_TEST("Two Opens Append To One File", two_opens_append) {
+    char path[256];
+    next_path(path, sizeof path);
+
+    FLFile *first = flp_stream_open(path);
+    FL_ASSERT_NOT_NULL(first);
+
+    // Release the first handle and the file before the assert throws past them.
+    FLFile *second = flp_stream_open(path);
+    if (second == NULL) {
+        flp_stream_close(first);
+        delete_path(path);
+    }
+    FL_ASSERT_NOT_NULL(second);
+
+    FL_ASSERT_EQ(flp_stream_write(first, "AAA", 3), (size_t)3);
+    FL_ASSERT_EQ(flp_stream_write(second, "BBB", 3), (size_t)3);
+    FL_ASSERT_EQ(flp_stream_write(first, "CCC", 3), (size_t)3);
+    flp_stream_close(first);
+    flp_stream_close(second);
+
+    char buf[16] = {0};
+    FL_ASSERT_EQ(read_back(path, buf, sizeof buf), (size_t)9);
+    FL_ASSERT_TRUE(memcmp(buf, "AAABBBCCC", 9) == 0);
+
+    delete_path(path);
+}
+
 // ---------------------------------------------------------------------------
 // Open-failure handling
 // ---------------------------------------------------------------------------
@@ -231,6 +262,7 @@ FL_SUITE_ADD(driver_injects_stream_service)
 FL_SUITE_ADD(init_installs_provider)
 FL_SUITE_ADD(open_write_close_round_trip)
 FL_SUITE_ADD(reopen_appends_to_existing)
+FL_SUITE_ADD(two_opens_append)
 FL_SUITE_ADD(open_missing_directory_returns_null)
 FL_SUITE_ADD(console_stdout_returns_non_null)
 FL_SUITE_ADD(console_stderr_returns_non_null)
