@@ -30,7 +30,7 @@
 
         build_scripts = @{
             Title   = 'MSVC Build Scripts Distribution'
-            Version = '0.1.1'
+            Version = '0.1.2'
             Depends = ''
 
             Cmd = @(
