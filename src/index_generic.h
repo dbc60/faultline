@@ -196,7 +196,7 @@
 #define INDEX_BY_VALUE32(VAL, CNT, P2, IDX)                            \
     do {                                                               \
         u32 X     = (VAL) >> (P2);                                     \
-        u32 MAX_X = (1ul << ((CNT) - 1)) - 1;                          \
+        u32 MAX_X = (1ul << ((CNT) / 2)) - 1;                          \
         if (X == 0) {                                                  \
             IDX = 0;                                                   \
         } else if (X > MAX_X) {                                        \
@@ -223,7 +223,7 @@
 #define INDEX_BY_VALUE64(VAL, CNT, P2, IDX)                          \
     do {                                                             \
         flag64 X     = (VAL) >> (P2);                                \
-        flag64 MAX_X = (1ull << ((CNT) - 1)) - 1;                    \
+        flag64 MAX_X = (1ull << ((CNT) / 2)) - 1;                    \
         if (X == 0) {                                                \
             IDX = 0;                                                 \
         } else if (X > MAX_X) {                                      \
@@ -249,7 +249,8 @@
 static inline u32 index_by_value(flag64 val, u32 cnt, u32 exp) {
     u32    idx   = 0;
     flag64 x     = val >> exp;
-    flag64 max_x = (1ull << (cnt - 1)) - 1;
+    // Two bins per power of two, so cnt bins split x below 2^(cnt / 2).
+    flag64 max_x = (1ull << (cnt / 2)) - 1;
     if (x > max_x) {
         idx = cnt - 1;
     } else if (x != 0) {
