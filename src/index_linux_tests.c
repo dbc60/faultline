@@ -189,6 +189,19 @@ FL_TEST("INDEX_BY_VALUE64 edge cases", index_by_value64_edge_cases) {
     FL_ASSERT_EQ(47, idx);
 }
 
+FL_TEST("INDEX_BY_VALUE64 caps values past the last bin", index_by_value64_cap) {
+    // 48 bins from 2^10, two per power of two, split sizes below 2^34. The last bin
+    // also holds every larger size, so no value maps past index 47.
+    flag64 const past_last[] = {1ull << 34, 1ull << 40, 1ull << 56};
+
+    for (u32 i = 0; i < FL_ARRAY_COUNT(past_last); i++) {
+        u32 idx;
+        INDEX_BY_VALUE64(past_last[i], 48, 10, idx);
+        FL_ASSERT_EQ(47, idx);
+        FL_ASSERT_EQ(47, index_by_value(past_last[i], 48, 10));
+    }
+}
+
 // ===========================================================================
 // index_by_value inline function
 // ===========================================================================
@@ -256,6 +269,14 @@ FL_TEST("INDEX_BY_VALUE32 overflow clamp", index_by_value32_overflow) {
 
     // With p2=0, val=0x80000000: X > MAX_X -> idx=CNT-1=31
     INDEX_BY_VALUE32(0x80000000ul, 32, 0, idx);
+    FL_ASSERT_EQ(31, idx);
+}
+
+FL_TEST("INDEX_BY_VALUE32 caps values past the last bin", index_by_value32_cap) {
+    // 32 bins from 2^8 split values below 2^24; the last bin holds every larger one.
+    u32 idx;
+
+    INDEX_BY_VALUE32(1ul << 24, 32, 8, idx);
     FL_ASSERT_EQ(31, idx);
 }
 
@@ -330,9 +351,11 @@ FL_SUITE_ADD(msb2idx64_single_bit)
 FL_SUITE_ADD(msb2idx64_edge_cases)
 FL_SUITE_ADD(index_by_value64_examples)
 FL_SUITE_ADD(index_by_value64_edge_cases)
+FL_SUITE_ADD(index_by_value64_cap)
 FL_SUITE_ADD(index_by_value_matches_macro)
 FL_SUITE_ADD(index_by_value32_basic)
 FL_SUITE_ADD(index_by_value32_overflow)
+FL_SUITE_ADD(index_by_value32_cap)
 FL_SUITE_ADD(bin_lower_limit_known_values)
 FL_SUITE_ADD(bin_upper_limit_known_values)
 FL_SUITE_ADD(bin_limits_properties)
