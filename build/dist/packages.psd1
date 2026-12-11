@@ -69,7 +69,7 @@
 
         fault_memory_service = @{
             Title   = 'Standalone Fault-Injecting Memory Service Distribution'
-            Version = '0.5.2'
+            Version = '0.5.3'
             Depends = ''
 
             Src = @(
@@ -220,7 +220,7 @@
 
         memory_service = @{
             Title   = 'Standalone Memory Service Distribution (no fault injection)'
-            Version = '0.5.2'
+            Version = '0.5.3'
             Depends = ''
 
             Src = @(
